@@ -1,6 +1,7 @@
 /* BestDealsOnline: lightweight analytics helpers
    - Outbound click tracking (Amazon links)
    - Basic engagement events (scroll depth)
+   - email_signup when a weekly-deals form reports a submission
 
    Requires gtag() to be present (loaded via gtag.js).
 */
@@ -23,9 +24,56 @@
     return null;
   }
 
+  function slugSection(text) {
+    return String(text || '')
+      .toLowerCase()
+      .replace(/&amp;/g, ' and ')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '')
+      .slice(0, 60);
+  }
+
+  function headingSection(a) {
+    let el = a;
+    while (el && el !== document.body) {
+      let prev = el.previousElementSibling;
+      while (prev) {
+        if (/^H[1-3]$/i.test(prev.tagName)) {
+          const fromHeading = slugSection(prev.textContent);
+          if (fromHeading) return fromHeading;
+        }
+        if (prev.querySelector) {
+          const headings = prev.querySelectorAll('h1, h2, h3');
+          if (headings.length) {
+            const fromBlock = slugSection(headings[headings.length - 1].textContent);
+            if (fromBlock) return fromBlock;
+          }
+        }
+        prev = prev.previousElementSibling;
+      }
+      el = el.parentElement;
+    }
+    const path = (window.location.pathname || '/')
+      .replace(/\/index\.html$/, '/')
+      .replace(/^\//, '')
+      .replace(/\.html$/, '')
+      .replace(/\/$/, '');
+    return slugSection(path.replace(/\//g, '-')) || 'home';
+  }
+
+  function meaningfulSection(value) {
+    const cleaned = String(value || '').trim();
+    if (!cleaned || cleaned.toLowerCase() === 'unknown') return '';
+    return cleaned.slice(0, 80);
+  }
+
   function sectionFromEl(a) {
-    const sec = getClosest(a, '[data-section]');
-    return sec ? sec.getAttribute('data-section') : null;
+    const own = meaningfulSection(a.getAttribute('data-section'));
+    if (own) return own;
+    const sec = a.parentElement ? getClosest(a.parentElement, '[data-section]') : null;
+    const inherited = sec ? meaningfulSection(sec.getAttribute('data-section')) : '';
+    if (inherited) return inherited;
+    return headingSection(a);
   }
 
   function labelFromEl(a) {
@@ -60,7 +108,7 @@
           event_category: 'amazon',
           event_label: labelFromEl(a),
           link_url: a.href,
-          section: sectionFromEl(a) || 'unknown',
+          section: sectionFromEl(a),
           transport_type: 'beacon',
         });
       });
@@ -98,6 +146,21 @@
 
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('load', onScroll, { passive: true });
+
+  // Weekly-deals forms dispatch this after a real submission. The address
+  // stays out of the event; only the page source and the save method.
+  document.addEventListener('bdo-email-signup', function (event) {
+    const detail = (event && event.detail) || {};
+    safe(function () {
+      if (typeof window.gtag !== 'function') return;
+      window.gtag('event', 'email_signup', {
+        event_category: 'lead',
+        event_label: String(detail.source || 'weekly-deals').slice(0, 80),
+        method: detail.method === 'local_fallback' ? 'local_fallback' : 'firestore',
+        transport_type: 'beacon',
+      });
+    });
+  });
 
   const AMAZON_TAG = 'bestdeals00d9-20';
   const AMAZON_ASIN_PATTERN = /^[A-Z0-9]{10}$/;
@@ -360,8 +423,8 @@
         ${asinLine}
         <div class="bdo-analyzer-copy">Ready. Open the product or compare against better-ranked alternatives.</div>
         <div class="bdo-analyzer-actions">
-          <a class="bdo-btn bdo-btn-dark" href="${data.productLink}" target="_blank" rel="nofollow noopener noreferrer">Open product</a>
-          <a class="bdo-btn bdo-btn-primary" href="${data.compareLink}" target="_blank" rel="nofollow noopener noreferrer">Find better deals</a>
+          <a class="bdo-btn bdo-btn-dark" href="${data.productLink}" target="_blank" rel="nofollow noopener noreferrer" data-section="link-analyzer" data-label="Open product">Open product</a>
+          <a class="bdo-btn bdo-btn-primary" href="${data.compareLink}" target="_blank" rel="nofollow noopener noreferrer" data-section="link-analyzer" data-label="Find better deals">Find better deals</a>
           <button type="button" class="bdo-btn bdo-btn-ghost" id="bdo-link-analyzer-copy">Copy link</button>
         </div>
       `;
