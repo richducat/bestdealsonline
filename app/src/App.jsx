@@ -521,8 +521,16 @@ const Hero = ({ counts }) => (
           </h1>
           <Squiggle />
           <p className="mt-5 max-w-xl text-lg text-cocoa leading-relaxed">
-            300+ Amazon picks across Home, Kitchen, Beauty, Kids and more. We dig through what real buyers say breaks,
-            holds up, and disappoints after week one — not just the star average.
+            Best deals online, checked against real buyer reviews and price history. We keep 300+ Amazon picks by
+            category and budget, and we skip the fake sales.
+          </p>
+          <p className="mt-4 max-w-xl text-sm font-semibold leading-relaxed text-cocoa">
+            Start with{' '}
+            <a className="text-clay underline decoration-blush decoration-2 underline-offset-4 hover:text-claydark" href="/external-hard-drive-under-75.html">external hard drives under $75</a>
+            {', '}
+            <a className="text-clay underline decoration-blush decoration-2 underline-offset-4 hover:text-claydark" href="/portable-ssd.html">portable SSDs</a>
+            {', or '}
+            <a className="text-clay underline decoration-blush decoration-2 underline-offset-4 hover:text-claydark" href="/best-deals-online-today.html">best deals online today</a>.
           </p>
           <p className="mt-3 text-xs text-cocoa/70">
             As an Amazon Associate, we earn from qualifying purchases.
@@ -586,6 +594,8 @@ const ProductCard = ({ item }) => {
         href={item.affiliateLink}
         target="_blank"
         rel="nofollow noopener noreferrer"
+        data-section="featured-deals"
+        data-label={cleanTitle(item.title)}
         className="group flex flex-col flex-1"
       >
         <div className="aspect-square overflow-hidden bg-sand/60">
@@ -1226,6 +1236,47 @@ const TrustSection = () => (
   </section>
 )
 
+const EmailCapture = ({ source }) => (
+  <section className="container mx-auto px-4 pb-4" aria-label="Weekly deals email">
+    <div className="bdo-email" aria-labelledby="bdo-weekly-heading">
+      <h2 id="bdo-weekly-heading">Get weekly real deals — no fake sales</h2>
+      <p id="bdo-weekly-hint">One short email a week with buyer-reviewed Amazon picks and the price-history check behind them.</p>
+      <form
+        data-email-capture=""
+        data-source={source}
+        method="post"
+        action="mailto:contact@bestdealsonline.us"
+        encType="text/plain"
+        aria-labelledby="bdo-weekly-heading"
+      >
+        <div className="bdo-email-field">
+          <label htmlFor="bdo-weekly-email">Email <span aria-hidden="true">(required)</span></label>
+          <input
+            id="bdo-weekly-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            inputMode="email"
+            enterKeyHint="done"
+            spellCheck="false"
+            autoCapitalize="none"
+            required
+            maxLength={110}
+            aria-describedby="bdo-weekly-hint bdo-weekly-status"
+          />
+        </div>
+        <div className="bdo-hp" aria-hidden="true">
+          <label htmlFor="bdo-weekly-company">Company</label>
+          <input id="bdo-weekly-company" name="company" type="text" tabIndex={-1} autoComplete="off" />
+        </div>
+        <button type="submit">Send me the weekly list</button>
+        <p id="bdo-weekly-status" role="status" data-email-status=""></p>
+      </form>
+      <p className="bdo-email-fine">We don&rsquo;t sell your email. Guides stay free either way. <a href="/privacy.html">Privacy</a></p>
+    </div>
+  </section>
+)
+
 const Footer = () => (
   <footer className="bg-ink text-linen border-t border-cocoa/40">
     <div className="container mx-auto px-4 py-12 grid gap-10 md:grid-cols-[1.2fr_0.9fr_1fr]">
@@ -1250,6 +1301,7 @@ const Footer = () => (
           <li><a href="/review-aggregation-guidelines.html" className="hover:text-blush">Review policy</a></li>
           <li><a href="/blog/index.html" className="hover:text-blush">Research blog</a></li>
           <li><a href="/contact-best-online-deals.html" className="hover:text-blush">Contact</a></li>
+          <li><a href="/best-deals-legit-or-scam.html" className="hover:text-blush">Are these deals legit?</a></li>
         </ul>
       </div>
 
@@ -1290,6 +1342,7 @@ const App = () => {
       <DisclosureBanner />
       <Navbar />
       <Hero counts={counts} />
+      <EmailCapture source="homepage" />
       <main>
         <DealTruthDemo />
         <FeaturedDeals items={featured} loading={loading} error={error} />
